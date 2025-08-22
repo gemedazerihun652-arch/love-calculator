@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Love Calculator</title>
+  <meta name="theme-color" content="#ff2e74">
+  <link rel="manifest" href="manifest.webmanifest">
+  <!-- Favicon as SVG data URL -->
+  <link rel="icon" href='data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" x2="1"><stop stop-color="%23ff6aa6"/><stop offset="1" stop-color="%23ff2e74"/></linearGradient></defs><path fill="url(%23g)" d="M32 58s-7.9-6.1-14.6-11.9C10 40.4 4 34.9 4 26.9 4 20.1 9.4 14 16.7 14c5.1 0 9.1 3 11.3 6.6C30.2 17 34.2 14 39.3 14 46.6 14 52 20.1 52 26.9c0 8-6 13.5-13.4 19.2C39.9 51.9 32 58 32 58z"/></svg>'>
+
+  <style>
+    :root{
+      --bg:#0e0f1a;
+      --card:#14162a;
+      --text:#eef1ff;
+      --muted:#a6afd3;
+      --accent:#ff2e74;
+      --accent-2:#ff6aa6;
+      --ok:#41d695;
+      --warn:#ffd166;
+      --bad:#ff6b6b;
+      --border: #ffffff14;
+      --shadow: 0 12px 40px rgba(0,0,0,.45);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Inter, "Helvetica Neue", Arial, sans-serif;
+      color:var(--text);
+      background:
+        radial-gradient(1000px 600px at 80% -10%, #1a1d3a 0%, transparent 60%),
+        radial-gradient(900px 500px at 10% 120%, #191d38 0%, transparent 60%),
+        var(--bg);
+    }
+
+    .wrap{
+      min-height:100%;
+      display:grid;
+      grid-template-rows: auto 1fr auto;
+    }
+    header, footer{
+      padding:12px 16px;
+      background:linear-gradient(180deg, #171939, #12142c);
+      border-bottom:1px solid var(--border);
+    }
+    footer{border-top:1px solid var(--border); border-bottom:0}
+
+    .brand{
+      display:flex; align-items:center; gap:10px; font-weight:700;
+    }
+    .logo{
+      width:28px;height:28px;border-radius:8px;
+      background: conic-gradient(from 210deg at 50% 50%, #ff6aa6, #ff2e74, #ffd166, #ff6b6b, #ff6aa6);
+      box-shadow:0 0 0 2px #ffffff0a inset;
+    }
+    .container{
+      display:grid; place-items:center; padding:18px;
+    }
+    .card{
+      width:min(960px, 100%);
+      background:linear-gradient(180deg, #151739, #11132b);
+      border:1px solid var(--border);
+      border-radius:16px;
+      box-shadow: var(--shadow);
+      padding:18px;
+    }
+    .grid{
+      display:grid;
+      grid-template-columns: 1fr;
+      gap:14px;
+    }
+    @media (min-width: 840px){
+      .grid{grid-template-columns: 1fr 1fr;}
+    }
+
+    .panel{
+      background: #101233;
+      border:1px solid var(--border);
+      border-radius:14px;
+      padding:14px;
+    }
+    .panel h2{
+      margin:0 0 10px;
+      font-size:18px; letter-spacing:.2px;
+    }
+
+    label{font-size:13px;color:var(--muted)}
+    input[type="text"]{
+      width:100%;padding:12px 14px;margin-top:6px;
+      border-radius:12px;border:1px solid var(--border);
+      background:#0f1230;color:var(--text);outline:none;
+    }
+    .btn{
+      display:inline-flex;align-items:center;justify-content:center;gap:8px;
+      padding:12px 16px;border-radius:12px;border:1px solid var(--border);
+      background: linear-gradient(180deg, #ff6aa6, #ff2e74);
+      color:white; cursor:pointer; font-weight:600;
+      transition: transform .06s ease, filter .2s ease;
+      text-decoration:none; user-select:none;
+    }
+    .btn:hover{ transform: translateY(-1px); filter:brightness(1.03); }
+    .btn.ghost{ background:transparent }
+    .row{display:flex;gap:10px; align-items:end}
+    .row .grow{flex:1}
+
+    .result{
+      display:grid; place-items:center; text-align:center; gap:8px;
+      padding:10px 8px 16px;
+    }
+    .percent{
+      font-size: clamp(40px, 7vw, 86px);
+      font-weight: 800;
+      letter-spacing: .5px;
+      background: linear-gradient(90deg, #ff6aa6, #ff2e74);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .msg{ color:var(--muted) }
+    .names{
+      font-size:14px; color:#dfe3ff; opacity:.85
+    }
+
+    /* Animated heart */
+    .heart{
+      width:120px;height:120px; position:relative;
+      transform: rotate(-45deg);
+      animation: beat 1.2s ease-in-out infinite;
+    }
+    .heart::before, .heart::after{
+      content:""; position:absolute; width:120px; height:120px; background: radial-gradient(circle at 30% 30%, #fff8 0 20%, transparent 30%), linear-gradient(180deg, #ff6aa6, #ff2e74);
+      border-radius:50%;
+      box-shadow:0 20px 40px #ff2e7425;
+    }
+    .heart::before{ left:60px; }
+    .heart::after{ top:60px; }
+    @keyframes beat{
+      0%, 100% { transform: rotate(-45deg) scale(1); }
+      25% { transform: rotate(-45deg) scale(1.05); }
+      50% { transform: rotate(-45deg) scale(0.98); }
+      75% { transform: rotate(-45deg) scale(1.06); }
+    }
+
+    .tools{display:flex;flex-wrap:wrap; gap:10px}
+    .pill{
+      font-size:12px;color:var(--muted); padding:6px 10px; border:1px solid var(--border);
+      border-radius:999px; background:#0e1231;
+    }
+    .notice{font-size:12px; color:var(--muted)}
+    .divider{height:1px;background:var(--border); margin:12px 0}
+
+    .install-tip{display:none; font-size:12px; color:#fff; background:#ff2e7433; border:1px solid #ffffff22; padding:8px 10px; border-radius:10px}
+    .show-install .install-tip{display:block}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand"><div class="logo" aria-hidden="true"></div> Love Calculator</div>
+    </header>
+
+    <main class="container">
+      <section class="card">
+        <div class="grid">
+          <div class="panel" aria-label="Enter names">
+            <h2>Enter the names</h2>
+            <div class="row">
+              <div class="grow">
+                <label for="nameA">Name A</label>
+                <input id="nameA" type="text" placeholder="e.g., Alex" autocomplete="name given-name">
+              </div>
+              <div class="grow">
+                <label for="nameB">Name B</label>
+                <input id="nameB" type="text" placeholder="e.g., Jamie" autocomplete="name given-name">
+              </div>
+            </div>
+            <div class="tools" style="margin-top:12px">
+              <button id="calcBtn" class="btn" type="button">💘 Calculate</button>
+              <button id="swapBtn" class="btn ghost" type="button">🔁 Swap</button>
+              <button id="shareBtn" class="btn ghost" type="button">🔗 Copy Link</button>
+              <button id="installBtn" class="btn ghost" type="button" hidden>⬇️ Install App</button>
+            </div>
+            <div id="installTip" class="install-tip" style="margin-top:10px;">
+              Tip: You can install this as an app — look for “Install” or “Add to Home screen” in your browser menu.
+            </div>
+            <div class="divider"></div>
+            <div class="notice">This is for fun only — not serious relationship advice ❗</div>
+          </div>
+
+          <div class="panel" aria-live="polite">
+            <h2>Result</h2>
+            <div class="result">
+              <div class="heart" aria-hidden="true"></div>
+              <div class="percent" id="percent">—%</div>
+              <div class="names" id="names">Enter names and tap Calculate</div>
+              <div class="msg" id="message"></div>
+            </div>
+          </div>
+        </div>
+
+        <div style="margin-top:12px; display:flex; align-items:center; justify-content:space-between; gap:10px;">
+          <div class="pill">Works offline • Installable PWA</div>
+          <div class="pill">Deterministic score (same names → same score)</div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="notice">Made with ❤️ for fun. No tracking; everything runs in your browser.</div>
+    </footer>
+  </div>
+
+  <script>
+    // ========= Helpers =========
+    const $ = s => document.querySelector(s);
+    const nameAEl = $('#nameA');
+    const nameBEl = $('#nameB');
+    const percentEl = $('#percent');
+    const namesEl = $('#names');
+    const msgEl = $('#message');
+    const installTip = $('#installTip');
+    const installBtn = $('#installBtn');
+
+    // Simple string normalization: lowercase, remove spaces & punctuation
+    function normalize(s){
+      return (s || '').toLowerCase().replace(/[^a-z0-9]/g,'').trim();
+    }
+
+    // DJB2 hash → 32-bit integer
+    function djb2(str){
+      let h = 5381;
+      for(let i=0;i<str.length;i++){
+        h = ((h<<5) + h) + str.charCodeAt(i); // h*33 + c
+        h |= 0;
+      }
+      return h >>> 0; // unsigned
+    }
+
+    // Mix two names to a deterministic score 0..100
+    function loveScore(a,b){
+      const A = normalize(a), B = normalize(b);
+      if(!A || !B) return null;
+
+      // Order-insensitive pair key
+      const pair = [A,B].sort().join('#♥#');
+
+      // hash → pseudo-random 0..1
+      const h = djb2(pair);
+      let x = (h % 10000) / 10000; // 0..0.9999
+
+      // Ease curve to make mid-high scores slightly more likely (fun!)
+      // y = 0.15 + 0.85 * smoothstep(0,1,x)
+      x = 0.15 + 0.85 * (x*x*(3-2*x));
+
+      // Bonus if letters overlap a lot (e.g., "anna" & "nathan")
+      const overlap = letterOverlap(A,B);
+      const bonus = Math.min(0.08, overlap * 0.02); // up to +8%
+      let score = Math.round(100 * Math.min(1, x + bonus));
+
+      return score;
+    }
+
+    function letterOverlap(a,b){
+      const setA = new Set(a.split('')); const setB = new Set(b.split(''));
+      let count = 0; setA.forEach(ch => { if(setB.has(ch)) count++; });
+      const denom = Math.max(setA.size, setB.size) || 1;
+      return count / denom; // 0..1
+    }
+
+    function messageFor(score){
+      if(score === null) return 'Enter two names above.';
+      if(score >= 95) return 'Twin flames! 💍 Book the venue.';
+      if(score >= 85) return 'Soulmates vibes. Plan a trip together ✈️';
+      if(score >= 70) return 'Very promising — keep the sparks alive ✨';
+      if(score >= 55) return 'Good chemistry — communicate & grow 🌱';
+      if(score >= 40) return 'Some potential — try a fun date 🎳';
+      if(score >= 25) return 'It’s complicated… take it slow 🐢';
+      return 'Oil & water? Maybe better as friends ☕';
+    }
+
+    function updateUI(a,b){
+      const score = loveScore(a,b);
+      percentEl.textContent = score === null ? '—%' : `${score}%`;
+      namesEl.textContent = (a && b) ? `${a} + ${b}` : 'Enter names and tap Calculate';
+      msgEl.textContent = messageFor(score);
+      kickHearts(score);
+      updateURL(a,b);
+    }
+
+    // Tiny heart confetti
+    function kickHearts(score){
+      const n = score === null ? 0 : Math.max(6, Math.round(score/8));
+      for(let i=0;i<n;i++){
+        const span = document.createElement('span');
+        span.textContent = '💖';
+        const size = Math.random()*18 + 12;
+        span.style.cssText = `
+          position: fixed;
+          left: ${Math.random()*100}vw;
+          top: ${Math.random()*20+5}vh;
+          font-size:${size}px;
+          pointer-events:none;
+          transform: translateY(-20px);
+          animation: pop 1.6s ease forwards;
+          filter: drop-shadow(0 4px 10px #ff2e7444);
+          z-index: 9999;
+        `;
+        document.body.appendChild(span);
+        setTimeout(()=>span.remove(), 1800);
+      }
+    }
+    const style = document.createElement('style');
+    style.textContent = `
+      @keyframes pop {
+        0% { opacity:0; transform: translateY(-10px) scale(.6) rotate(-10deg); }
+        20% { opacity:1; transform: translateY(0) scale(1.1) rotate(6deg); }
+        100% { opacity:0; transform: translateY(30px) scale(.9) rotate(-4deg); }
+      }
+    `;
+    document.head.appendChild(style);
+
+    function updateURL(a,b){
+      const params = new URLSearchParams();
+      if(a) params.set('a', a);
+      if(b) params.set('b', b);
+      const newURL = `${location.pathname}?${params.toString()}`;
+      history.replaceState(null, '', newURL);
+    }
+
+    function readURL(){
+      const u = new URL(location.href);
+      const a = u.searchParams.get('a') || '';
+      const b = u.searchParams.get('b') || '';
+      if(a) nameAEl.value = a;
+      if(b) nameBEl.value = b;
+      updateUI(a,b);
+    }
+
+    // Events
+    $('#calcBtn').addEventListener('click', ()=>{
+      updateUI(nameAEl.value, nameBEl.value);
+      try{ navigator.vibrate && navigator.vibrate(20); }catch{}
+    });
+    $('#swapBtn').addEventListener('click', ()=>{
+      const a = nameAEl.value, b = nameBEl.value;
+      nameAEl.value = b; nameBEl.value = a;
+      updateUI(nameAEl.value, nameBEl.value);
+    });
+    $('#shareBtn').addEventListener('click', async ()=>{
+      updateUI(nameAEl.value, nameBEl.value); // ensure URL updated
+      const url = location.href;
+      try{
+        if(navigator.share){
+          await navigator.share({ title:'Love Calculator', text:`${nameAEl.value} ❤️ ${nameBEl.value}`, url });
+        } else {
+          await navigator.clipboard.writeText(url);
+          toast('Link copied to clipboard ✔️');
+        }
+      }catch(e){ toast('Could not share.'); }
+    });
+
+    function toast(text){
+      const t = document.createElement('div');
+      t.textContent = text;
+      t.style.cssText = `
+        position:fixed; left:50%; bottom:18px; transform:translateX(-50%);
+        background:#101233; border:1px solid #ffffff22; color:#fff; padding:10px 14px;
+        border-radius:10px; box-shadow: var(--shadow); z-index:10000; font-size:14px
+      `;
+      document.body.appendChild(t);
+      setTimeout(()=>t.remove(), 2000);
+    }
+
+    // PWA: prompt install if available
+    let deferredPrompt = null;
+    window.addEventListener('beforeinstallprompt', (e)=>{
+      e.preventDefault(); deferredPrompt = e;
+      installBtn.hidden = false;
+      document.body.classList.add('show-install');
+    });
+    installBtn.addEventListener('click', async ()=>{
+      if(!deferredPrompt) return;
+      deferredPrompt.prompt();
+      const choice = await deferredPrompt.userChoice;
+      if(choice.outcome === 'accepted'){ installBtn.hidden = true; }
+      deferredPrompt = null;
+    });
+
+    // Register service worker
+    if('serviceWorker' in navigator){
+      window.addEventListener('load', ()=> navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+    }
+
+    // Init from URL if provided
+    readURL();
+
+    // Press Enter in either field to calculate
+    [nameAEl, nameBEl].forEach(el=>{
+      el.addEventListener('keydown', e=>{
+        if(e.key==='Enter'){ e.preventDefault(); $('#calcBtn').click(); }
+      });
+    });
+  </script>
+</body>
+</html>
+{
+  "name": "Love Calculator",
+  "short_name": "LoveCalc",
+  "description": "A playful, deterministic love score for two names.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#ff2e74",
+  "background_color": "#0e0f1a",
+  "icons": [
+    {
+      "src": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><defs><linearGradient id='g' x1='0' x2='1'><stop stop-color='%23ff6aa6'/><stop offset='1' stop-color='%23ff2e74'/></linearGradient></defs><rect width='192' height='192' rx='32' fill='%2312132b'/><path fill='url(%23g)' d='M96 168s-24-18.4-44.3-36C35 116.6 24 106.4 24 88.8 24 74.4 35.7 62 51 62c9.5 0 17 5.7 21.1 12.5C77.9 67.7 85.4 62 94.9 62c15.3 0 27 12.4 27 26.8 0 17.6-11 27.8-27.6 43.2C103.8 151.6 96 168 96 168z'/></svg>",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><defs><linearGradient id='g' x1='0' x2='1'><stop stop-color='%23ff6aa6'/><stop offset='1' stop-color='%23ff2e74'/></linearGradient></defs><rect width='512' height='512' rx='76' fill='%2312132b'/><path fill='url(%23g)' d='M256 456s-64-49-118.6-95.7C98 317.6 72 293.8 72 257.2 72 226 97.4 198 132.3 198c27.3 0 48.9 16.5 60.7 36.4 11.2-19.9 32.8-36.4 60.1-36.4 34.9 0 60.3 28 60.3 59.2 0 36.6-26 60.4-65.4 103C269.4 414.5 256 456 256 456z'/></svg>",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
+// sw.js
+const CACHE = 'lovecalc-v1';
+const ASSETS = [
+  './',
+  './index.html',
+  './manifest.webmanifest'
+  // icons are data URLs, so no extra fetch
+];
+
+self.addEventListener('install', event => {
+  event.waitUntil(
+    caches.open(CACHE).then(cache => cache.addAll(ASSETS))
+  );
+  self.skipWaiting();
+});
+
+self.addEventListener('activate', event => {
+  event.waitUntil(
+    caches.keys().then(keys =>
+      Promise.all(keys.map(k => (k !== CACHE) && caches.delete(k)))
+    )
+  );
+  self.clients.claim();
+});
+
+self.addEventListener('fetch', event => {
+  const req = event.request;
+  // Network-first for HTML (so updates deploy), cache-first for others
+  if (req.mode === 'navigate') {
+    event.respondWith(
+      fetch(req).then(r => {
+        const copy = r.clone();
+        caches.open(CACHE).then(c => c.put('./', copy)).catch(()=>{});
+        return r;
+      }).catch(() => caches.match('./'))
+    );
+  } else {
+    event.respondWith(
+      caches.match(req).then(cached => cached || fetch(req).then(r => {
+        const copy = r.clone();
+        caches.open(CACHE).then(c => c.put(req, copy)).catch(()=>{});
+        return r;
+      }))
+    );
+  }
+});
